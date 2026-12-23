@@ -55,6 +55,7 @@ class MainActivity : Activity() {
     private val binderDeadListener = Shizuku.OnBinderDeadListener {
         runOnUiThread {
             userService = null
+            serviceBound = false
             shizukuText.text = "Shizuku disconnected. Recovery snapshot is preserved."
             showStatus("Shizuku disconnected. Reconnect Shizuku, then restore the original display.")
             setControlsEnabled(false)
@@ -73,6 +74,7 @@ class MainActivity : Activity() {
 
         override fun onServiceDisconnected(name: ComponentName) {
             userService = null
+            serviceBound = false
             runOnUiThread {
                 shizukuText.text = "Shizuku service disconnected."
                 setControlsEnabled(false)
@@ -98,9 +100,11 @@ class MainActivity : Activity() {
         Shizuku.addRequestPermissionResultListener(requestPermissionListener)
         updateShizukuStatus()
         requestShizukuPermissionIfNeeded()
-        if (store.read() != null) {
+        if (hasRecoverySnapshot()) {
             showStatus("Recovery snapshot found. Restore the original display if scaling was interrupted.")
             enableSwitch.isChecked = true
+        } else if (runCatching { store.read() }.isFailure) {
+            showStatus("Recovery data is unreadable. Display changes are blocked to protect the saved state.")
         }
     }
 
@@ -224,7 +228,7 @@ class MainActivity : Activity() {
             try {
                 val config = DisplayConfigurationReader(executor).read()
                 runOnUiThread {
-                    val saved = store.read()
+                    val saved = runCatching { store.read() }.getOrNull()
                     val original = saved?.originalSizeOverride ?: saved?.physicalSize ?: config.sizeOverride ?: config.physicalSize
                     originalText.text = "Original Resolution: $original"
                     currentText.text = "Current Resolution: ${config.effectiveSize} | Density override: ${config.densityOverrideDpi ?: "none"}"
@@ -252,7 +256,7 @@ class MainActivity : Activity() {
                     enableSwitch.isChecked = value.status == ResolutionStatus.ACTIVE
                 } else {
                     showStatus("Failed to ${if (enable) "apply" else "restore"}: ${result.exceptionOrNull()?.message}")
-                    enableSwitch.isChecked = store.read() != null
+                    enableSwitch.isChecked = hasRecoverySnapshot()
                 }
                 setControlsEnabled(userService != null)
                 refreshDisplay()
@@ -262,8 +266,11 @@ class MainActivity : Activity() {
 
     private fun setControlsEnabled(enabled: Boolean) {
         enableSwitch.isEnabled = enabled && !operationRunning
-        restoreButton.isEnabled = enabled && !operationRunning && store.read() != null
+        restoreButton.isEnabled = enabled && !operationRunning && hasRecoverySnapshot()
     }
+
+    private fun hasRecoverySnapshot(): Boolean =
+        runCatching { store.read() != null }.getOrDefault(true)
 
     private fun showStatus(message: String) {
         if (::statusText.isInitialized) statusText.text = message
