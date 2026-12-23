@@ -152,6 +152,11 @@ class MainActivity : Activity() {
             }
         }
         content.addView(monitorButton)
+        val autoModeButton = Button(this).apply {
+            text = "Automatic Game Mode"
+            setOnClickListener { startActivity(android.content.Intent(this@MainActivity, AutomaticGameModeActivity::class.java)) }
+        }
+        content.addView(autoModeButton)
         content.addView(text("Resolution Scaling", 20f, true))
         content.addView(text("Optional logical display-size scaling. This does not guarantee a 75% PUBG 3D render resolution."))
         shizukuText = text("Checking Shizuku...")
