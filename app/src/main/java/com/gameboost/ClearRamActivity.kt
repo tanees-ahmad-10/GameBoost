@@ -19,7 +19,11 @@ import com.gameboost.shizuku.BoundShizukuCommandExecutor
 import com.gameboost.shizuku.IResolutionService
 import com.gameboost.shizuku.ResolutionUserService
 import rikka.shizuku.Shizuku
-import java.io.File\nimport java.text.SimpleDateFormat\nimport java.util.Date\nimport java.util.Locale\nimport java.util.concurrent.Executors
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.Executors
 
 class ClearRamActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
