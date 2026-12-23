@@ -1,17 +1,23 @@
 # GameBoost
 
-Android game utility project. The repository currently contains the initial Dynamic Resolution Mode core and its integration/safety documentation.
+Android game utility project. The repository now contains an initial Android application host and the Dynamic Resolution Mode feature foundation.
 
-## Features in repository
+## Dynamic Resolution Mode
+- Optional 75% logical display-size scaling calculated from detected physical display dimensions.
+- Shizuku UserService command adapter restricted to display size/density queries and size apply/reset.
+- Durable app-private snapshot storage, written before applying a display override.
+- Exact size override restoration, with verification of original density state.
+- Recovery snapshot is retained if Shizuku disconnects or restoration cannot be verified.
+- Settings screen with enable toggle, detected original/current resolution, status and manual restore.
+- Unit tests for 75% sizing, no-override reset, pre-existing override restoration and repeated activation.
 
-### Dynamic Resolution Mode (core added)
-- Calculates a 75% target from detected physical display dimensions.
-- Reads the current size and density configuration through allow-listed wm size and wm density queries.
-- Persists the original configuration through a host-provided snapshot store before applying a size override.
-- Does not issue density-changing commands.
-- Restores with wm size reset when no original size override existed, or restores the exact saved override.
-- Keeps recovery data when restoration cannot be verified.
+## Build status
+GitHub Actions runs unit tests and builds a debug APK. Check the Actions tab for the current result and download the APK artifact from a successful run.
 
-**Important:** this is the platform-independent core, not yet a complete installable Android app. The Android host still needs a real Shizuku command adapter, durable snapshot storage, settings UI, lifecycle recovery wiring, Gradle project setup and device testing. No PUBG FPS, GPU, thermal or battery improvement is claimed.
+## Important limitations
+- The repository is an early app foundation, not yet a full GameBoost release or tested on the OnePlus 8 IN2019.
+- Recovery after reboot requires Shizuku to be started again on non-root ADB-backed setups; the saved snapshot remains in app storage until restoration is verified.
+- wm size changes Android logical display dimensions. It does not guarantee that PUBG Mobile renders its 3D scene at 75%. No FPS, GPU, temperature or battery improvement is claimed without device measurements.
+- Density is queried for verification but never changed by this feature.
 
-See [Dynamic Resolution Mode design and safety requirements](docs/DYNAMIC_RESOLUTION_MODE.md) and [feature module integration notes](feature-resolution/README.md).
+See [Dynamic Resolution Mode design and safety requirements](docs/DYNAMIC_RESOLUTION_MODE.md).
