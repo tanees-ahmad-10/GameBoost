@@ -1,0 +1,318 @@
+# UltDroid 1.7 — Recovered Command Reference
+
+This document preserves the command strings and templates reported during inspection of the uploaded `UltDroid-1.7(1).apk`.
+
+## Evidence and safety notes
+
+- This is a working inventory compiled from extracted DEX strings and earlier native-asset review.
+- A string in DEX does not prove that a command is executed. It may be a template, fragment, library string, dead code, or conditional path.
+- `%s` and similar placeholders are dynamic values.
+- This is a reference document, not a script. Do not execute it as a batch.
+- Thermal overrides and disabling Google components can impair device safety, stability, security, or functionality.
+- Exact method-level execution paths remain unverified until bytecode decompilation.
+
+## 1. Game overlay and game mode
+
+```sh
+/system/bin/cmd device_config put game_overlay "%s" mode=2,downscaleFactor="%s",fps="%.0f":mode=3,downscaleFactor="%s",fps="%.0f" && /system/bin/cmd game mode performance "%s"
+cmd -l | grep game
+cmd app_hibernation set-state
+```
+
+## 2. Display and refresh-rate inspection
+
+```sh
+dumpsys display | grep -o -E 'fps=[0-9]+(\.[0-9]+)?' | cut -d'=' -f2 | sort -nr | head -n1 | awk '{printf("%d\\n", ($1+0.5)/1)}'
+wm size
+wm size reset
+wm density
+wm density reset
+```
+
+## 3. Power and performance modes
+
+```sh
+cmd power set-fixed-performance-mode-enabled true
+cmd power set-fixed-performance-mode-enabled false
+cmd power set-mode 0
+cmd power set-mode 1
+setprop debug.fixedperfmode true
+setprop debug.fixedperfmode false
+setprop debug.powermode 0
+setprop debug.powermode 1
+```
+
+## 4. Thermal service
+
+```sh
+cmd thermalservice override-status 0
+cmd thermalservice reset
+setprop debug.thermal 0
+setprop debug.thermal reset
+```
+
+Do not use thermal override commands as a cooling optimization. They do not physically cool the phone and may interfere with thermal reporting/protection.
+
+## 5. Battery and power saver
+
+```sh
+cmd power set-adaptive-power-saver-enabled true
+cmd power set-adaptive-power-saver-enabled false
+settings put global low_power 1
+settings put global low_power 0
+setprop debug.adaptivepowersaver true
+setprop debug.adaptivepowersaver false
+setprop debug.low_power 1
+setprop debug.low_power 0
+```
+
+## 6. Device idle and looper statistics
+
+```sh
+cmd deviceidle disable all
+cmd deviceidle enable all
+cmd deviceidle force-idle deep
+cmd looper_stats disable
+setprop debug.deviceidle disable
+setprop debug.deviceidle deep
+setprop debug.looper_stats disable
+setprop debug.sys.looper_stats_enabled 0
+```
+
+## 7. Cache, RAM and application process management
+
+```sh
+pm trim-caches 999G internal
+am kill-all
+am -h | grep -q 'force-stop'
+am force-stop
+```
+
+`am force-stop` is incomplete without a package name. The target may be supplied dynamically by the app.
+
+## 8. Package listing and management
+
+```sh
+pm list packages
+pm list packages -3
+pm list packages -d
+pm path
+pm list packages | grep -Ev "..."
+pm list packages -3 | grep -Ev "..."
+pm log-visibility --check
+pm log-visibility --
+```
+
+The final `pm log-visibility --` entry is an incomplete fragment.
+
+### Google components
+
+```sh
+pm disable-user --user 0 com.google.android.gms
+pm enable com.google.android.gms
+pm disable-user --user 0 com.google.android.safetycore
+pm enable com.google.android.safetycore
+```
+
+Disabling Google Play services or Safety Core can break system features, sign-in, notifications, APIs, or security functionality. Do not run these without understanding the consequences and having a recovery plan.
+
+## 9. Graphics and renderer properties
+
+```sh
+setprop debug.hwui.renderer opengl
+setprop debug.hwui.renderer skiagl
+setprop debug.hwui.renderer skiavk
+setprop debug.egl.force_msaa false
+setprop debug.force_msaa false
+setprop debug.c2.use_dmabufheaps 1
+setprop debug.egl.callstack 0
+setprop debug.egl.finish 0
+setprop debug.egl.trace 0
+setprop debug.egl.traceGpuCompletion 0
+setprop debug.gles.layers 0
+setprop debug.gralloc.verbose_alloc 0
+setprop debug.graphics.gpu.profiler.perfetto 0
+setprop debug.hwc.otf 1
+setprop debug.renderengine.skia_atrace_enabled 0
+setprop debug.skia.force_sw_gles 0
+setprop debug.sf.gpuclock high
+```
+
+## 10. HWUI properties
+
+```sh
+setprop debug.hwui.capture_skp_enabled 0
+setprop debug.hwui.capture_skp_frames 0
+setprop debug.hwui.drawing_enabled 1
+setprop debug.hwui.filter_test_overhead 0
+setprop debug.hwui.level 0
+setprop debug.hwui.overdraw 0
+setprop debug.hwui.print_config 0
+setprop debug.hwui.profile false
+setprop debug.hwui.show_dirty_regions 0
+setprop debug.hwui.show_layers_updates 0
+setprop debug.hwui.show_non_rect_clip 0
+setprop debug.hwui.skia_atrace_enabled 0
+setprop debug.hwui.skip_empty_damage 1
+setprop debug.hwui.use_hint_manager 1
+setprop debug.hwui.use_partial_updates 1
+setprop debug.hwui.vulkan.validation 0
+```
+
+## 11. SurfaceFlinger properties
+
+```sh
+setprop debug.sf.auto_latch_unsignaled 1
+setprop debug.sf.ddms 0
+setprop debug.sf.disable_client_composition_cache 0
+setprop debug.sf.enable_adpf_cpu_hint 1
+setprop debug.sf.enable_cached_set_render_scheduling 1
+setprop debug.sf.enable_egl_image_tracker false
+setprop debug.sf.enable_gl_backpressure 1
+setprop debug.sf.enable_hwc_vds 1
+setprop debug.sf.enable_layer_caching 1
+setprop debug.sf.enable_planner_prediction 0
+setprop debug.sf.enable_transaction_tracing 0
+setprop debug.sf.frame_rate_multiple_threshold 2
+setprop debug.sf.hwc_service_name default
+setprop debug.sf.kernel_idle_timer_update_overlay 0
+setprop debug.sf.layer_caching_active_layer_timeout_ms 800
+setprop debug.sf.layer_caching_highlight 0
+setprop debug.sf.layer_history_trace 0
+setprop debug.sf.layerdump 0
+setprop debug.sf.luma_sampling 1
+setprop debug.sf.max_igbp_list_size 10
+setprop debug.sf.normalize_hint_session_durations 1
+setprop debug.sf.predict_hwc_composition_strategy 1
+setprop debug.sf.set_idle_timer_ms 5000
+setprop debug.sf.show_predicted_vsync 0
+setprop debug.sf.showupdates 0
+setprop debug.sf.trace_hint_sessions 0
+setprop debug.sf.treat_170m_as_sRGB 0
+setprop debug.sf.treble_testing_override 0
+setprop debug.sf.use_frame_rate_priority 1
+setprop debug.sf.use_phase_offsets_as_durations 0
+setprop debug.sf.vsp_trace 0
+setprop debug.sf.vsync_reactor_ignore_present_fences 0
+setprop debug.sf.vsync_trace_detailed_info 0
+```
+
+## 12. Other debug properties
+
+```sh
+setprop debug.angle.validation 0
+setprop debug.assert 0
+setprop debug.choreographer.frametime 0
+setprop debug.choreographer.vsync 0
+setprop debug.extractor.ignore_version 0
+setprop debug.force_low_ram 0
+setprop debug.generate-debug-info false
+setprop debug.hbmc.log 0
+setprop debug.hdr.avg 0
+setprop debug.hdr.enforce.panel_brt 0
+setprop debug.hdr.gpu.runtime 0
+setprop debug.hdr.log.service 0
+setprop debug.hyper.enable 0
+setprop debug.ids.enable 0
+setprop debug.incremental.always_enable_read_timeouts_for_system_dataloaders 0
+setprop debug.incremental.enforce_readlogs_max_interval_for_system_dataloaders 0
+setprop debug.jni.logging 0
+setprop debug.layout 0
+setprop debug.layout false
+setprop debug.ld.all 0
+setprop debug.log false
+setprop debug.mate.log.safe_string 0
+setprop debug.mate.log.service 0
+setprop debug.orientation.log 0
+setprop debug.perfmond.atrace 0
+setprop debug.rs.arm-no-hwdiv 0
+setprop debug.rs.arm-no-tune-for-cpu 0
+setprop debug.rs.debug 0
+setprop debug.rs.forcecompat 0
+setprop debug.rs.forcerecompile 0
+setprop debug.rs.profile 0
+setprop debug.rs.script false
+setprop debug.rs.shader 0
+setprop debug.rs.shader.attributes 0
+setprop debug.rs.shader.uniforms 0
+setprop debug.rs.visual 0
+setprop debug.sensors 0
+setprop debug.servicemanager.log_calls 0
+setprop debug.stagefright.c2inputsurface 0
+setprop debug.stagefright.ccodec 0
+setprop debug.stagefright.omx-debug false
+setprop debug.stagefright.profilecodec 0
+setprop debug.synclog 0
+setprop debug.tflite.trace 0
+setprop debug.tracing.screen_brightness 0
+setprop debug.tracing.screen_state 0
+setprop debug.track-associations 0
+setprop debug.velocitytracker.alt 0
+```
+
+## 13. Root and shell-related strings
+
+```sh
+which su
+su -c id
+mkdir
+killall
+```
+
+These are command fragments/utilities; their full invocation and arguments are not established.
+
+## 14. vmtouch native asset
+
+The APK includes a native executable staged at:
+
+```sh
+/data/local/tmp/vmtouch_android
+```
+
+Previously identified vmtouch options:
+
+```text
+-t  touch/load file pages
+-e  evict file pages from cache
+-l  lock pages
+-L  lock all pages
+-d  daemon mode
+-p  page range
+-m  maximum file size
+```
+
+The exact command line UltDroid constructs for this binary has not yet been recovered.
+
+## 15. Shizuku execution identifiers (not shell commands)
+
+```text
+ShizukuRemoteProcess
+RunShellCommands
+ShellCommandUtil
+CommandHandler
+CommandProcessor
+CommandArguments
+CommandPrefs
+```
+
+The APK contains Shizuku remote-process integration and permission/state checks. Exact dispatch order, arguments, stdout/stderr handling, and screen mapping remain unverified.
+
+## 16. OnePlus 8 IN2019 / Android 11 compatibility
+
+Do not assume every command works on this device. Command availability and permission requirements vary by Android version and vendor build. Many `setprop debug.*` entries may be ignored, restricted, or only affect debugging. Shizuku shell access is not equivalent to root.
+
+**Do not run this file as a script.** It is a preservation/reference document, not an optimization recipe.
+
+## 17. Evidence status
+
+| Item | Status |
+|---|---|
+| DEX string presence | Reported from prior extraction |
+| Complete command execution paths | Not yet verified |
+| Dynamic argument values | Partially unknown |
+| Screen/button mapping | Not yet verified |
+| vmtouch binary presence | Confirmed in earlier APK inventory |
+| vmtouch exact invocation | Not yet verified |
+| Packet SDK network behavior | Not yet verified |
+
+Compiled from the UltDroid 1.7 inspection notes. Update only when new APK evidence confirms additional commands or execution paths.
