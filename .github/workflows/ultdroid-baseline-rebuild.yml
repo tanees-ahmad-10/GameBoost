@@ -1,0 +1,63 @@
+name: UltDroid 1.7 APK rebuild (baseline)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Verify original APK input
+        env:
+          APK_BASE64: ${{ secrets.ULTDROID_APK_BASE64 }}
+        run: |
+          if [ -z "$APK_BASE64" ]; then
+            echo "::error::Repository secret ULTDROID_APK_BASE64 is not configured."
+            echo "Add the original UltDroid 1.7 APK as a base64 repository secret, then rerun this workflow."
+            exit 1
+          fi
+          printf '%s' "$APK_BASE64" | base64 --decode > UltDroid-original.apk
+          test -s UltDroid-original.apk
+          sha256sum UltDroid-original.apk
+
+      - name: Install APKTool and Android build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool apksigner zipalign
+
+      - name: Decode and rebuild APK resources and smali
+        run: |
+          apktool d -f UltDroid-original.apk -o decoded
+          apktool b decoded -o UltDroid-rebuilt-unsigned.apk
+
+      - name: Align and sign rebuilt APK
+        run: |
+          keytool -genkeypair -v \
+            -keystore ci-debug.keystore \
+            -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=UltDroid CI,O=Reconstruction,C=PK"
+          zipalign -f 4 UltDroid-rebuilt-unsigned.apk UltDroid-rebuilt-aligned.apk
+          apksigner sign \
+            --ks ci-debug.keystore \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --out UltDroid-1.7-rebuilt-debug.apk \
+            UltDroid-rebuilt-aligned.apk
+          apksigner verify --verbose UltDroid-1.7-rebuilt-debug.apk
+
+      - name: Upload rebuilt APK and decoded sources
+        uses: actions/upload-artifact@v4
+        with:
+          name: UltDroid-1.7-rebuild-baseline
+          path: |
+            UltDroid-1.7-rebuilt-debug.apk
+            decoded/
+          retention-days: 14
