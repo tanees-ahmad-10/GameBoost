@@ -8,24 +8,27 @@ class SharedPreferencesSnapshotStore(context: Context) : DisplaySnapshotStore {
 
     override fun read(): DisplayConfigurationSnapshot? {
         if (!preferences.getBoolean(KEY_PRESENT, false)) return null
-        return try {
-            DisplayConfigurationSnapshot(
-                physicalSize = DisplaySize(
-                    preferences.getInt(KEY_PHYSICAL_WIDTH, -1),
-                    preferences.getInt(KEY_PHYSICAL_HEIGHT, -1)
-                ),
-                originalSizeOverride = if (preferences.getBoolean(KEY_SIZE_OVERRIDE, false)) {
-                    DisplaySize(
-                        preferences.getInt(KEY_OVERRIDE_WIDTH, -1),
-                        preferences.getInt(KEY_OVERRIDE_HEIGHT, -1)
-                    )
-                } else null,
-                physicalDensityDpi = preferences.getInt(KEY_PHYSICAL_DENSITY, -1).takeIf { it > 0 },
-                originalDensityOverrideDpi = preferences.getInt(KEY_DENSITY_OVERRIDE, -1).takeIf { it > 0 }
-            )
-        } catch (_: Exception) {
-            null
+        val physicalWidth = preferences.getInt(KEY_PHYSICAL_WIDTH, -1)
+        val physicalHeight = preferences.getInt(KEY_PHYSICAL_HEIGHT, -1)
+        check(physicalWidth > 0 && physicalHeight > 0) {
+            "Saved display snapshot is corrupt; refusing to overwrite recovery data"
         }
+        val hasOverride = preferences.getBoolean(KEY_SIZE_OVERRIDE, false)
+        val override = if (hasOverride) {
+            val width = preferences.getInt(KEY_OVERRIDE_WIDTH, -1)
+            val height = preferences.getInt(KEY_OVERRIDE_HEIGHT, -1)
+            check(width > 0 && height > 0) {
+                "Saved size override is corrupt; refusing to overwrite recovery data"
+            }
+            DisplaySize(width, height)
+        } else null
+
+        return DisplayConfigurationSnapshot(
+            physicalSize = DisplaySize(physicalWidth, physicalHeight),
+            originalSizeOverride = override,
+            physicalDensityDpi = preferences.getInt(KEY_PHYSICAL_DENSITY, -1).takeIf { it > 0 },
+            originalDensityOverrideDpi = preferences.getInt(KEY_DENSITY_OVERRIDE, -1).takeIf { it > 0 }
+        )
     }
 
     override fun write(snapshot: DisplayConfigurationSnapshot) {
