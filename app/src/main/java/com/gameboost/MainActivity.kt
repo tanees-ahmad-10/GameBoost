@@ -163,7 +163,7 @@ class MainActivity : Activity() {
             isEnabled = false
             setOnClickListener {
                 enableSwitch.isChecked = false
-                runOperation(false)
+                if (!operationRunning) runOperation(false)
             }
         }
         content.addView(restoreButton)
@@ -224,10 +224,12 @@ class MainActivity : Activity() {
             try {
                 val config = DisplayConfigurationReader(executor).read()
                 runOnUiThread {
-                    originalText.text = "Original Resolution: ${store.read()?.physicalSize ?: config.physicalSize}"
+                    val saved = store.read()
+                    val original = saved?.originalSizeOverride ?: saved?.physicalSize ?: config.sizeOverride ?: config.physicalSize
+                    originalText.text = "Original Resolution: $original"
                     currentText.text = "Current Resolution: ${config.effectiveSize} | Density override: ${config.densityOverrideDpi ?: "none"}"
-                    restoreButton.isEnabled = store.read() != null && !operationRunning
-                    if (store.read() == null) enableSwitch.isChecked = false
+                    restoreButton.isEnabled = saved != null && !operationRunning
+                    if (saved == null) enableSwitch.isChecked = false
                 }
             } catch (t: Throwable) {
                 runOnUiThread { showStatus("Display query failed: ${t.message}") }
