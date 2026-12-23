@@ -16,6 +16,13 @@ class ResolutionUserService : IResolutionService.Stub() {
             command.size == 3 && command[0] == "wm" &&
                 command[1] == "size" &&
                 (command[2] == "reset" || command[2].matches(Regex("\\d+x\\d+"))) -> true
+            command == listOf("pm", "list", "packages") -> true
+            command.size == 2 && command[0] == "pidof" &&
+                command[1].matches(Regex("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) -> true
+            command.size == 5 && command[0] == "am" &&
+                command[1] == "force-stop" && command[2] == "--user" &&
+                command[3] == "0" &&
+                command[4].matches(Regex("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) -> true
             else -> false
         }
         if (!allowed) throw RemoteException("Command not allowed")
