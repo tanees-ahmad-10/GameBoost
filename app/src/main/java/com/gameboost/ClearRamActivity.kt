@@ -19,7 +19,7 @@ import com.gameboost.shizuku.BoundShizukuCommandExecutor
 import com.gameboost.shizuku.IResolutionService
 import com.gameboost.shizuku.ResolutionUserService
 import rikka.shizuku.Shizuku
-import java.util.concurrent.Executors
+import java.io.File\nimport java.text.SimpleDateFormat\nimport java.util.Date\nimport java.util.Locale\nimport java.util.concurrent.Executors
 
 class ClearRamActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
@@ -187,20 +187,52 @@ class ClearRamActivity : Activity() {
                     return@runOnUiThread
                 }
                 val report = result.getOrThrow()
+                val logFile = writeDiagnostics(choice.packageName, report)
+                val failures = report.diagnostics.filter {
+                    it.category != com.gameboost.clear.FailureCategory.ALREADY_STOPPED
+                }
+                val categorySummary = failures.groupingBy { it.category }.eachCount()
+                    .entries.joinToString { "${it.key}=${it.value}" }
                 showStatus(
-                    "Scanned: ${report.scannedPackages} | Stopped: ${report.stoppedPackages} | Protected/skipped: ${report.skippedPackages} | Failed: ${report.failedPackages.size}"
+                    "Scanned: ${report.scannedPackages} | Stopped: ${report.stoppedPackages} | Protected/skipped: ${report.skippedPackages} | Already stopped: ${report.alreadyStoppedPackages} | Failed: ${failures.size} | Complete: ${report.completed}\n${categorySummary}\nLog: ${logFile.absolutePath}"
                 )
-                if (!report.selectedWasRunning) {
+                // Never launch the game after a partial/aborted cleanup. If it was
+                // already running, no launch intent is sent and its package is guarded
+                // again inside the Shizuku service.
+                if (report.completed && !report.selectedWasRunning) {
                     val intent = packageManager.getLaunchIntentForPackage(choice.packageName)
                     if (intent != null) {
                         intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                         startActivity(intent)
                     } else {
-                        showStatus("Cleanup finished, but the selected app has no launch intent.")
+                        showStatus("Cleanup finished, but the selected app has no launch intent. Log: ${logFile.absolutePath}")
                     }
                 }
             }
         }
+    }
+
+    private fun writeDiagnostics(
+        selectedPackage: String,
+        report: com.gameboost.clear.ClearRamResult
+    ): File {
+        val file = File(filesDir, "clear-ram-diagnostics.log")
+        val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
+        val lines = buildString {
+            appendLine("=== Clear RAM $timestamp ===")
+            appendLine("Selected: $selectedPackage")
+            appendLine("Scanned=${report.scannedPackages}, stopped=${report.stoppedPackages}, skipped=${report.skippedPackages}, alreadyStopped=${report.alreadyStoppedPackages}, completed=${report.completed}")
+            report.diagnostics.forEach { item ->
+                appendLine("[${item.category}] package=${item.packageName}")
+                appendLine("COMMAND: ${item.command}")
+                appendLine("EXIT: ${item.exitCode}")
+                appendLine("OUTPUT: ${item.output}")
+                appendLine("ERROR: ${item.error}")
+            }
+            appendLine()
+        }
+        file.appendText(lines)
+        return file
     }
 
     private fun showStatus(message: String) {
