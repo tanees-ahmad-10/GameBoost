@@ -1,6 +1,14 @@
 # GameBoost
 
-Android game utility project. The repository now contains an initial Android application host and the Dynamic Resolution Mode feature foundation.
+Android game utility project. The repository now contains an Android application host, a first Clear RAM bulk force-stop implementation, and the Dynamic Resolution Mode feature foundation.
+
+## Clear RAM (first feature)
+- Scans installed packages through Shizuku shell access.
+- Lets the user choose a launchable app/game to protect.
+- Force-stops other eligible packages for Android user 0.
+- Protects GameBoost, Shizuku Manager, the selected app, Android core services, and all `com.oneplus.`, `com.qualcomm.`, and `com.qti.` packages.
+- Checks whether the selected app already has a process; launches it after cleanup only when it was not running.
+- This is package force-stop, not a guaranteed RAM-freeing operation. Force-stop can interrupt notifications, background sync, alarms, VPNs, and other app work. The current implementation does not yet include a Quick Settings tile.
 
 ## Dynamic Resolution Mode
 - Optional 75% logical display-size scaling calculated from detected physical display dimensions.
