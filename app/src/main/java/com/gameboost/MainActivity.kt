@@ -78,7 +78,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 shizukuText.text = "Shizuku service disconnected."
                 setControlsEnabled(false)
-                if (store.read() != null) showStatus("Recovery required: saved original display configuration is retained.")
+                if (hasRecoverySnapshot()) showStatus("Recovery required: saved original display configuration is retained.")
             }
         }
     }
