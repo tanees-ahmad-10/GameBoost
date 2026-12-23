@@ -145,6 +145,13 @@ class MainActivity : Activity() {
             setOnClickListener { startActivity(android.content.Intent(this@MainActivity, ClearRamActivity::class.java)) }
         }
         content.addView(clearRamButton)
+        val monitorButton = Button(this).apply {
+            text = "Open Gaming Monitor"
+            setOnClickListener {
+                startActivity(android.content.Intent(this@MainActivity, GamingMonitorActivity::class.java))
+            }
+        }
+        content.addView(monitorButton)
         content.addView(text("Resolution Scaling", 20f, true))
         content.addView(text("Optional logical display-size scaling. This does not guarantee a 75% PUBG 3D render resolution."))
         shizukuText = text("Checking Shizuku...")
