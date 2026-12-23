@@ -140,6 +140,11 @@ class MainActivity : Activity() {
             }
 
         content.addView(text("GameBoost", 28f, true))
+        val clearRamButton = Button(this).apply {
+            text = "Open Clear RAM"
+            setOnClickListener { startActivity(android.content.Intent(this@MainActivity, ClearRamActivity::class.java)) }
+        }
+        content.addView(clearRamButton)
         content.addView(text("Resolution Scaling", 20f, true))
         content.addView(text("Optional logical display-size scaling. This does not guarantee a 75% PUBG 3D render resolution."))
         shizukuText = text("Checking Shizuku...")
