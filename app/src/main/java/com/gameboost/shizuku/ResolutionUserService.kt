@@ -27,7 +27,13 @@ class ResolutionUserService : IResolutionService.Stub() {
         if (isForceStop) {
             val target = command[4]
             // Enforce protection inside the privileged boundary, not only in UI logic.
-            if (target == "com.tencent.ig" ||
+            if (target in setOf(
+                    "com.tencent.ig",
+                    "com.tencent.iglite",
+                    "com.pubg.krmobile",
+                    "com.vng.pubgmobile",
+                    "com.rekoo.pubgm"
+                ) ||
                 target == selectedGamePackage ||
                 target == "com.gameboost" ||
                 target == "moe.shizuku.privileged.api" ||
@@ -40,7 +46,11 @@ class ResolutionUserService : IResolutionService.Stub() {
                 target in setOf(
                     "com.google.android.gms",
                     "com.google.android.gsf",
-                    "com.google.android.permissioncontroller"
+                    "com.google.android.permissioncontroller",
+                    "com.google.android.ext.services",
+                    "com.google.android.ext.shared",
+                    "com.google.android.packageinstaller",
+                    "com.google.android.webview"
                 )
             ) {
                 throw RemoteException("Protected package: $target")
