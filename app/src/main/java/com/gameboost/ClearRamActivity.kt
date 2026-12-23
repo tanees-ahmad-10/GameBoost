@@ -7,10 +7,13 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.IBinder
+import android.os.Handler
+import android.os.Looper
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
@@ -32,6 +35,12 @@ class ClearRamActivity : Activity() {
     private lateinit var spinner: Spinner
     private lateinit var clearButton: Button
     private lateinit var status: TextView
+    private lateinit var ramUsageBar: ProgressBar
+    private lateinit var ramUsageText: TextView
+    private val ramHandler = Handler(Looper.getMainLooper())
+    private val ramRefresh = object : Runnable {
+        override fun run() { updateRamUsage(); ramHandler.postDelayed(this, 1000L) }
+    }
     private val executor by lazy { BoundShizukuCommandExecutor { userService } }
     private val manager by lazy { BulkStopManager(executor) }
 
@@ -83,12 +92,14 @@ class ClearRamActivity : Activity() {
         super.onCreate(savedInstanceState)
         buildUi()
         loadLaunchableApps()
+        ramHandler.post(ramRefresh)
         Shizuku.addBinderReceivedListenerSticky(binderListener)
         Shizuku.addRequestPermissionResultListener(permissionListener)
         requestPermissionIfNeeded()
     }
 
     override fun onDestroy() {
+        ramHandler.removeCallbacks(ramRefresh)
         Shizuku.removeBinderReceivedListener(binderListener)
         Shizuku.removeRequestPermissionResultListener(permissionListener)
         if (serviceBound) runCatching { Shizuku.unbindUserService(serviceArgs, serviceConnection, true) }
@@ -125,6 +136,15 @@ class ClearRamActivity : Activity() {
             setOnClickListener { clearPackages() }
         }
         content.addView(clearButton)
+        content.addView(text("Live RAM Usage", 18f, true))
+        ramUsageText = text("Reading memory…", 14f)
+        content.addView(ramUsageText)
+        ramUsageBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 1000
+            progressTintList = android.content.res.ColorStateList.valueOf(0xFF20C997.toInt())
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0xFF34363B.toInt())
+        }
+        content.addView(ramUsageBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 14).apply { topMargin = 4; bottomMargin = 12 })
         status = text("Waiting for Shizuku...", 14f)
         content.addView(status)
         content.addView(text(
@@ -172,6 +192,26 @@ class ClearRamActivity : Activity() {
         } catch (t: Throwable) {
             serviceBound = false
             showStatus("Could not connect to Shizuku: ${t.message}")
+        }
+    }
+
+    private fun updateRamUsage() {
+        try {
+            val values = File("/proc/meminfo").readLines().mapNotNull { line ->
+                val parts = line.trim().split(Regex("\\s+"))
+                if (parts.size >= 2) parts[0].removeSuffix(":") to parts[1].toLongOrNull() else null
+            }.toMap()
+            val totalKb = values["MemTotal"] ?: return
+            val availableKb = values["MemAvailable"] ?: return
+            if (totalKb <= 0L) return
+            val usedKb = (totalKb - availableKb).coerceAtLeast(0L)
+            val usedTenthsPercent = (usedKb * 1000L / totalKb).toInt().coerceIn(0, 1000)
+            ramUsageBar.progress = usedTenthsPercent
+            ramUsageText.text = String.format(Locale.US,
+                "Used: %.2f GB (%.1f%%)   Available: %.2f GB   Total: %.2f GB",
+                usedKb / 1048576.0, usedTenthsPercent / 10.0, availableKb / 1048576.0, totalKb / 1048576.0)
+        } catch (t: Throwable) {
+            ramUsageText.text = "Live RAM unavailable: ${t.message ?: "read failed"}"
         }
     }
 
