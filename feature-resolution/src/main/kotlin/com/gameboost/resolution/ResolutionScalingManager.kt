@@ -2,8 +2,8 @@ package com.gameboost.resolution
 
 /**
  * Core resolution state machine. The Android app supplies a durable snapshot store
- * and a Shizuku-backed command executor. All shell commands are deliberately
- * restricted to wm size / wm density reads and wm size apply/reset operations.
+ * and a Shizuku-backed command executor. Only wm size is modified; density is read
+ * before and after each change to detect unexpected changes.
  */
 class ResolutionScalingManager(
     private val executor: ShizukuCommandExecutor,
@@ -29,6 +29,7 @@ class ResolutionScalingManager(
                 val target = scaledSize(existingSnapshot.physicalSize)
                 val current = reader.read()
                 if (current.effectiveSize == target &&
+                    current.physicalDensityDpi == existingSnapshot.physicalDensityDpi &&
                     current.densityOverrideDpi == existingSnapshot.originalDensityOverrideDpi) {
                     return@synchronized ResolutionResult(
                         ResolutionStatus.ACTIVE, "Resolution scaling active.", current
@@ -66,18 +67,25 @@ class ResolutionScalingManager(
 
             ResolutionResult(ResolutionStatus.ACTIVE, "Resolution scaling active.", after)
         } catch (t: Throwable) {
+            val recoveryExists = runCatching { store.read() != null }.getOrDefault(true)
             ResolutionResult(
-                if (store.read() != null) ResolutionStatus.RECOVERY_REQUIRED else ResolutionStatus.FAILED,
+                if (recoveryExists) ResolutionStatus.RECOVERY_REQUIRED else ResolutionStatus.FAILED,
                 "Failed to apply resolution: ${t.message}"
             )
         }
     }
 
     fun disable(): ResolutionResult = synchronized(lock) {
-        val snapshot = store.read()
-            ?: return@synchronized ResolutionResult(
-                ResolutionStatus.DISABLED, "No saved display configuration; nothing to restore."
+        val snapshot = try {
+            store.read()
+        } catch (t: Throwable) {
+            return@synchronized ResolutionResult(
+                ResolutionStatus.RECOVERY_REQUIRED,
+                "Saved recovery data cannot be read safely: ${t.message}"
             )
+        } ?: return@synchronized ResolutionResult(
+            ResolutionStatus.DISABLED, "No saved display configuration; nothing to restore."
+        )
 
         try {
             val command = if (snapshot.originalSizeOverride == null) {
@@ -135,6 +143,7 @@ class ResolutionScalingManager(
             } else {
                 val restored = reader.read()
                 if (restored.sizeOverride == snapshot.originalSizeOverride &&
+                    restored.physicalDensityDpi == snapshot.physicalDensityDpi &&
                     restored.densityOverrideDpi == snapshot.originalDensityOverrideDpi) {
                     store.clear()
                     ResolutionResult(ResolutionStatus.FAILED, "$reason Original display configuration was restored.", restored)
@@ -157,7 +166,6 @@ class ResolutionScalingManager(
     private fun scaledSize(native: DisplaySize): DisplaySize {
         fun scale(value: Int): Int {
             val raw = value * scalePercent / 100.0
-            // Keep dimensions even for predictable display buffers.
             return (raw.toInt() / 2) * 2
         }
         return DisplaySize(scale(native.width), scale(native.height))
