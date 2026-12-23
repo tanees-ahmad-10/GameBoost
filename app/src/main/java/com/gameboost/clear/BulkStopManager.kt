@@ -83,24 +83,42 @@ class BulkStopManager(
 
             val command = listOf("am", "force-stop", "--user", "0", pkg)
             val result = try {
-                // A disconnected Shizuku service aborts cleanup; it must not be
-                // represented as hundreds of per-package failures.
-                executor.execute(listOf("pidof", pkg)).let { processCheck ->
-                    if (processCheck.exitCode != 0 || processCheck.stdout.isBlank()) {
-                        alreadyStopped++
-                        diagnostics += PackageDiagnostic(
-                            pkg, command.joinToString(" "), FailureCategory.ALREADY_STOPPED,
-                            processCheck.exitCode, processCheck.stdout, processCheck.stderr
-                        )
-                        null
-                    } else {
-                        // A final package-identity guard before issuing force-stop.
-                        check(pkg != selectedPackage && pkg != PUBG_GLOBAL_PACKAGE) {
-                            "Protected game package rejected"
-                        }
-                        executor.execute(command)
-                    }
+                if (selectedWasRunning && !isRunning(selectedPackage)) {
+                    completed = false
+                    diagnostics += PackageDiagnostic(
+                        selectedPackage, "pidof $selectedPackage",
+                        FailureCategory.COMMAND_EXECUTION_ERROR, null, "",
+                        "Selected game process disappeared during cleanup; remaining operations aborted."
+                    )
+                    break
                 }
+
+                // First avoid unnecessary force-stop calls for packages without a process.
+                val processCheck = executor.execute(listOf("pidof", pkg))
+                if (processCheck.exitCode != 0 && processCheck.stderr.isNotBlank()) {
+                    val category = categorize(processCheck.stderr)
+                    diagnostics += PackageDiagnostic(
+                        pkg, "pidof $pkg", category, processCheck.exitCode,
+                        processCheck.stdout, processCheck.stderr
+                    )
+                    if (category == FailureCategory.COMMAND_EXECUTION_ERROR) completed = false
+                    if (!completed) break
+                    continue
+                }
+                if (processCheck.exitCode != 0 || processCheck.stdout.isBlank()) {
+                    alreadyStopped++
+                    diagnostics += PackageDiagnostic(
+                        pkg, "pidof $pkg", FailureCategory.ALREADY_STOPPED,
+                        processCheck.exitCode, processCheck.stdout, processCheck.stderr
+                    )
+                    continue
+                }
+
+                // Re-verify exact package identity immediately before force-stop.
+                check(pkg != selectedPackage && pkg != PUBG_GLOBAL_PACKAGE) {
+                    "Protected game package rejected"
+                }
+                executor.execute(command)
             } catch (t: Throwable) {
                 completed = false
                 diagnostics += PackageDiagnostic(
@@ -108,7 +126,7 @@ class BulkStopManager(
                     null, "", t.message ?: t.javaClass.simpleName
                 )
                 break
-            } ?: continue
+            }
 
             if (result.exitCode == 0) {
                 stopped++
