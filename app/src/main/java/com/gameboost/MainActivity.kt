@@ -145,6 +145,11 @@ class MainActivity : Activity() {
             setOnClickListener { startActivity(android.content.Intent(this@MainActivity, ClearRamActivity::class.java)) }
         }
         content.addView(clearRamButton)
+        val memoryCacheButton = Button(this).apply {
+            text = "RAM & Cache Manager"
+            setOnClickListener { startActivity(android.content.Intent(this@MainActivity, MemoryCacheActivity::class.java)) }
+        }
+        content.addView(memoryCacheButton)
         val monitorButton = Button(this).apply {
             text = "Open Gaming Monitor"
             setOnClickListener {

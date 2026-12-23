@@ -70,6 +70,8 @@ class ResolutionUserService : IResolutionService.Stub() {
                 command[3] == "-s" -> true
             command.size == 2 && command[0] == "pidof" && validPackage(command[1]) -> true
             isForceStop -> true
+            command.size == 3 && command[0] == "pm" && command[1] == "trim-caches" &&
+                command[2].matches(Regex("[1-9][0-9]{0,2}[KMG]")) -> true
             else -> false
         }
         if (!allowed) throw RemoteException("Command not allowed")

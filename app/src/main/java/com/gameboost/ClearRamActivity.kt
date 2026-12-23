@@ -42,7 +42,10 @@ class ClearRamActivity : Activity() {
         override fun run() { updateRamUsage(); ramHandler.postDelayed(this, 1000L) }
     }
     private val executor by lazy { BoundShizukuCommandExecutor { userService } }
-    private val manager by lazy { BulkStopManager(executor) }
+    private val manager by lazy {
+        val exclusions = getSharedPreferences("ram_exclusions", MODE_PRIVATE).getStringSet("packages", emptySet()) ?: emptySet()
+        BulkStopManager(executor, BulkStopManager.DEFAULT_PROTECTED_PACKAGES + exclusions)
+    }
 
     private data class AppChoice(val label: String, val packageName: String) {
         override fun toString(): String = "$label  ($packageName)"
