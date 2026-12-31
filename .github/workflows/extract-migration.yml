@@ -30,6 +30,9 @@ jobs:
           test -n "$SETTINGS_FILE"
           SOURCE_ROOT="$(dirname "$SETTINGS_FILE")"
           test -f "$SOURCE_ROOT/gradlew"
+          # Keep the existing migration workflow untouched. GitHub Actions GITHUB_TOKEN
+          # cannot push commits that add or modify workflow files without extra permission.
+          rm -rf "$SOURCE_ROOT/.github/workflows"
           cp -a "$SOURCE_ROOT/." .
           rm -f "$ARCHIVE"
           echo "Imported source root: $SOURCE_ROOT"
