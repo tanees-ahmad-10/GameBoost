@@ -99,10 +99,12 @@ FrameX measures frame rates directly at the Android OS compositor layer using pr
 Standard Android Gradle project. Requires **JDK 17** and **Android SDK 34**.
 
 ```bash
-git clone https://github.com/MaheshSharan/FrameX-Android.git
-cd FrameX-Android
-./gradlew assembleDebug
+git clone https://github.com/tanees-ahmad-10/GameBoost.git
+cd GameBoost
+./gradlew assembleDebug --stacktrace
 ```
+
+The debug APK is written to `app/build/outputs/apk/debug/`.
 
 ### Checks
 
