@@ -1,12 +1,9 @@
 name: Extract FrameX migration archive
 
 on:
-  push:
+  pull_request:
     branches:
-      - tanees-ahmad-10-FrameX
-    paths:
-      - "GameBoost-FrameX-Migration-Source.zip"
-      - ".github/workflows/extract-migration.yml"
+      - main
 
 permissions:
   contents: write
