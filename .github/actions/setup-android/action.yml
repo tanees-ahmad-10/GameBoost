@@ -1,0 +1,15 @@
+name: Set up Android build
+description: JDK 17 and Gradle with caching, shared by every workflow.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: '17'
+    # v5 is the last major whose caching is MIT licensed; v6 moved it into a
+    # proprietary component. Caches are written on main and read elsewhere.
+    - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+      with:
+        validate-wrappers: true
