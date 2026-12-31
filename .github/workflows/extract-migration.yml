@@ -1,0 +1,54 @@
+name: Extract FrameX migration archive
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out migration branch
+        uses: actions/checkout@v4
+        with:
+          ref: tanees-ahmad-10-FrameX
+          fetch-depth: 0
+
+      - name: Extract Android project into repository root
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="GameBoost-FrameX-Migration-Source.zip"
+          test -f "$ARCHIVE"
+          mkdir -p /tmp/framex-source
+          unzip -q "$ARCHIVE" -d /tmp/framex-source
+          SETTINGS_FILE="$(find /tmp/framex-source -type f -name settings.gradle.kts -print -quit)"
+          test -n "$SETTINGS_FILE"
+          SOURCE_ROOT="$(dirname "$SETTINGS_FILE")"
+          test -f "$SOURCE_ROOT/gradlew"
+          # Keep the existing migration workflow untouched. GitHub Actions GITHUB_TOKEN
+          # cannot push commits that add or modify workflow files without extra permission.
+          rm -rf "$SOURCE_ROOT/.github/workflows"
+          cp -a "$SOURCE_ROOT/." .
+          rm -f "$ARCHIVE"
+          echo "Imported source root: $SOURCE_ROOT"
+          test -f settings.gradle.kts
+          test -f app/build.gradle.kts
+
+      - name: Commit extracted project
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No extracted changes to commit."
+            exit 0
+          fi
+          git commit -m "Extract FrameX Android project into GameBoost"
+          git push origin HEAD:tanees-ahmad-10-FrameX
